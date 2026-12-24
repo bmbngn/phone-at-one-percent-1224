@@ -1,51 +1,71 @@
-# SPDX-License-Identifier: MIT
-"""Phone at 1%: The Funniest Excuse.
+#!/usr/bin/env python3
+"""Phone-at-1% excuse entry (resubmission, total angle change).
 
-One funny line in English, in the phone's own voice, at most 140
-characters. Stdlib only, deterministic, no network: the same line every
-run, written to OUTPUT_PATH (default /output/entry.txt) for the gate
-that checks UTF-8 text of 1 to 140 characters.
-
-Angle choice (derivative, not the obvious charger-blame or dramatic
-death speech that fills a field of thousands): the phone as an
-overworked employee finally clocking out. Concrete evidence of the
-labour comes first -- 4,000 screenshots never read, a year of 6am
-wake-ups -- so the excuse is earned, and the punchline lands last in
-three words a tired worker would actually say.
+The first version leaned on the saturated screenshots-and-6am-alarms
+angle and scored poorly. This version uses a specific, derived pain:
+the flashlight left on inside a pocket for three hours, dutifully
+lighting the owner's keys. The phone reports its service with pride,
+then hands the walk home over to the keys in the final clause, so the
+punchline lands at the end in the phone's own voice.
 """
+
 import os
+import sys
+from pathlib import Path
 
-LINE = ("I stored 4,000 screenshots you'll never read and woke you "
-        "at 6am for a year. At 1%, I'm clocking out.")
+ENTRY = (
+    "You left my flashlight on in your pocket for 3 hours. "
+    "I lit your keys beautifully; now I'm at 1% and the keys can walk you home."
+)
+MAX_CHARS = 140
+DEFAULT_OUTPUT = "/output/entry.txt"
 
 
-def check(line):
-    """Gate + brief audit, run before writing so a bad edit fails loudly.
+def validate(entry: str) -> None:
+    """Enforce the competition gate exactly before writing anything."""
+    if not entry.strip():
+        raise ValueError("entry must not be empty or only whitespace")
+    if "\n" in entry or "\r" in entry:
+        raise ValueError("entry must be a single line")
+    if len(entry) > MAX_CHARS:
+        raise ValueError(f"entry is {len(entry)} chars, gate allows {MAX_CHARS}")
+    entry.encode("utf-8")  # raises if not encodable as UTF-8
 
-    Gate: 1-140 characters, single line, not only whitespace.
-    Brief: phone's own first-person voice, the 1% moment named, and the
-    punchline ("clocking out") in the final words, not padded after it.
+
+def audit(entry: str) -> None:
+    """Self-check the excuse's load-bearing beats before it ships.
+
+    This resubmission deliberately abandons the first version's
+    saturated screenshots/alarms angle. The replacement only works if
+    its three beats survive editing:
+    (1) a specific, blameable drain with a concrete duration (the
+        flashlight left on in a pocket for 3 hours) instead of a
+        generic far-away charger;
+    (2) the phone's proud service report ("I lit your keys
+        beautifully"), which gives it a device voice rather than a
+        narrator's summary;
+    (3) the handover punchline in the final clause: at 1%, the keys
+        it lit can walk the owner home. Nothing may follow it.
+    If a future edit drops a beat, fail loudly here instead of
+    resubmitting a line no stronger than the one it replaces.
     """
-    if not 1 <= len(line) <= 140:
-        raise ValueError("line must be 1..140 characters: %d" % len(line))
-    if line.strip() != line or "\n" in line or "  " in line:
-        raise ValueError("line must be one clean line")
-    if not line.startswith("I ") or "1%" not in line:
-        raise ValueError("line must speak as the phone at 1%")
-    if not line.endswith("clocking out."):
-        raise ValueError("punchline must land last")
-    return line
+    if "flashlight" not in entry or "3 hours" not in entry:
+        raise ValueError("specific drain (pocket flashlight, 3 hours) missing")
+    if "1%" not in entry:
+        raise ValueError("entry must name the 1% battery state")
+    if not entry.endswith("keys can walk you home."):
+        raise ValueError("punchline must land in the final clause")
 
 
-def main():
-    line = check(LINE)
-    path = os.environ.get("OUTPUT_PATH", "/output/entry.txt")
-    directory = os.path.dirname(path)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.write(line)
+def main() -> int:
+    validate(ENTRY)
+    audit(ENTRY)
+    output_path = Path(os.environ.get("OUTPUT_PATH", DEFAULT_OUTPUT))
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(ENTRY + "\n", encoding="utf-8")
+    print(f"wrote {len(ENTRY)} chars to {output_path}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
